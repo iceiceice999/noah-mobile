@@ -9,7 +9,7 @@ Android 11 以降のアプリです。Noahの「参加型計算」でサイン�
 
 ## APKをビルドする
 
-JDK 17、Android SDK Platform 35、Build Tools 35.0.0、Node.js、zip を用意して `JAVA_HOME` と `ANDROID_HOME` を設定します。リポジトリのルートで実行します。
+JDK 17、Android SDK Platform 36、Build Tools 36.0.0、Node.js、zip/unzip を用意して `JAVA_HOME` と `ANDROID_HOME` を設定します。リポジトリのルートで実行します。
 
 ```sh
 bash toolkits/noah-shared-android/build.sh /tmp/Noah-Participant-unsigned.apk
@@ -19,11 +19,25 @@ bash toolkits/noah-shared-android/build.sh /tmp/Noah-Participant-Play-unsigned.a
 ローカル検証用に既存の Android アプリ開発キーで署名する例です。パスワードはコマンドの入力待ちで指定します。
 
 ```sh
-"$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks /path/to/developer-test.jks --out /tmp/Noah-Participant-test.apk /tmp/Noah-Participant-unsigned.apk
-"$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs /tmp/Noah-Participant-test.apk
+"$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks /path/to/developer-test.jks --out /tmp/Noah-Participant-test.apk /tmp/Noah-Participant-unsigned.apk
+"$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs /tmp/Noah-Participant-test.apk
 ```
 
 通常APKは電池の最適化の除外を開けます。Play用ビルドはAndroid標準の電池設定を開きます。実機試験では `--fixture` を使用し、別パッケージとループバックの試験サーバーを指定します。
+
+## Google Play用のAABを作る
+
+[公式のbundletool](https://github.com/google/bundletool/releases) の all-in-one JAR へのパスを `BUNDLETOOL_JAR` に設定します。Playに登録するアップロード鍵で署名します。初回アップロード後も、更新には同じアップロード鍵を使用します。
+
+```sh
+bash toolkits/noah-shared-android/build.sh /tmp/Noah-Participant-unsigned.aab --bundle
+"$JAVA_HOME/bin/jarsigner" -keystore /path/to/noah-upload.p12 \
+  -signedjar /tmp/Noah-Participant-Play.aab /tmp/Noah-Participant-unsigned.aab noah-upload
+"$JAVA_HOME/bin/jarsigner" -verify /tmp/Noah-Participant-Play.aab
+"$JAVA_HOME/bin/java" -jar "$BUNDLETOOL_JAR" validate --bundle=/tmp/Noah-Participant-Play.aab
+```
+
+パッケージ名は `si.avoado.noah.participant` です。Play用のAABはHTTPSの本番入口を使用し、電池の最適化除外を直接要求する権限を含めません。Play Consoleで [Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756) を設定して署名済みAABをアップロードします。
 
 ## 旧バージョンの方式
 
@@ -50,7 +64,7 @@ Eveの仕事では、依頼者が提供に同意した公開原稿またはCSV�
 
 ```sh
 bash toolkits/noah-shared-android/build.sh /tmp/Noah-Participant-smoke-unsigned.apk --instrumentation
-"$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks /path/to/developer-test.jks --out /tmp/Noah-Participant-smoke.apk /tmp/Noah-Participant-smoke-unsigned.apk
+"$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks /path/to/developer-test.jks --out /tmp/Noah-Participant-smoke.apk /tmp/Noah-Participant-smoke-unsigned.apk
 adb -s emulator-5650 install -r /tmp/Noah-Participant-test.apk
 adb -s emulator-5650 install -r /tmp/Noah-Participant-smoke.apk
 adb -s emulator-5650 shell dumpsys battery unplug

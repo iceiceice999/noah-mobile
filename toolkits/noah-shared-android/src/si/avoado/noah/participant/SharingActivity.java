@@ -17,6 +17,8 @@ import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -24,6 +26,7 @@ public final class SharingActivity extends Activity {
     static final String SHARING_PAGE = "/noah/shared-compute";
     private SharedPreferences prefs;
     private WebView noah;
+    private OnBackInvokedCallback browserBack;
     private final SharedPreferences.OnSharedPreferenceChangeListener refresh = (settings, key) -> {
         if (noah != null && showingControls()) {
             noah.evaluateJavascript("window.dispatchEvent(new Event('noah-android-sharing'))", null);
@@ -39,12 +42,17 @@ public final class SharingActivity extends Activity {
         noah.getSettings().setAllowFileAccess(false);
         noah.getSettings().setAllowContentAccess(false);
         noah.setOnApplyWindowInsetsListener((view, insets) -> {
-            android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
+            android.graphics.Insets bars = insets.getInsets(
+                WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
             return WindowInsets.CONSUMED;
         });
         noah.addJavascriptInterface(new Controls(), "NoahAndroidSharing");
         noah.setWebViewClient(new WebViewClient() {
+            @Override public void doUpdateVisitedHistory(WebView view, String url, boolean reload) {
+                if (Build.VERSION.SDK_INT >= 33) updateBrowserBack(view.canGoBack());
+            }
+
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri url = request.getUrl();
                 if (SharingService.allowedOrigin(url)) return false;
@@ -72,6 +80,7 @@ public final class SharingActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if (Build.VERSION.SDK_INT >= 33) updateBrowserBack(false);
         noah.removeJavascriptInterface("NoahAndroidSharing");
         noah.destroy();
         noah = null;
@@ -81,6 +90,17 @@ public final class SharingActivity extends Activity {
     @Override public void onBackPressed() {
         if (noah != null && noah.canGoBack()) noah.goBack();
         else super.onBackPressed();
+    }
+
+    private void updateBrowserBack(boolean hasHistory) {
+        if (hasHistory && browserBack == null) {
+            browserBack = noah::goBack;
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT, browserBack);
+        } else if (!hasHistory && browserBack != null) {
+            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(browserBack);
+            browserBack = null;
+        }
     }
 
     private boolean showingControls() {

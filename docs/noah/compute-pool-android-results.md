@@ -34,6 +34,6 @@ Pixel 10・Android 17に試験用の計算共有アプリをインストール�
 
 ## ビルドと当日の検査
 
-- [APKのビルドとインストール](../../toolkits/noah-shared-android/README.md)。Play用は `--play` でビルドする。配布時は正規の署名が必要。
+- [APKとPlay用AABのビルドと署名](../../toolkits/noah-shared-android/README.md)。当日のPlay向け試験には `--play` のAPKを使用した。
 - 公開版のサインイン、eSIM実回線、8時間の連続運転、無給電、発熱・省電力の実機停止、再起動は別途受入を要する。Playへの申告・公開は未実施。
 - 8時間測定では、通常の給電と画面消灯を維持し、共有開始時刻、検収数、OSによる停止、電池の最高温度を記録する。
