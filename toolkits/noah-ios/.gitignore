@@ -1,0 +1,14 @@
+*.xcodeproj/
+DerivedData/
+Build/
+*.xcarchive/
+*.xcresult/
+*.ipa
+*.p8
+*.mobileprovision
+*.p12
+*.xcuserstate
+Noah/Media.xcassets/
+Control/EveMark.png
+.DS_Store
+Control/Info.plist
